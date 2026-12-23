@@ -1,0 +1,8 @@
+#!/bin/sh
+# vspx_fd. Copyright (C) 2026 Roman Pevzner. GNU GPL v3 or later: see LICENSE.
+# Starts the engine with the Python named in VSPX_FD_PYTHON; else the one in .venv beside the engine
+# (with MLX or CuPy for the graphics card), else python3.
+here=$(cd "$(dirname "$0")/.." && pwd)
+python="${VSPX_FD_PYTHON:-}"
+[ -z "$python" ] && [ -x "$here/.venv/bin/python" ] && python="$here/.venv/bin/python"
+PYTHONPATH="$here${PYTHONPATH:+:$PYTHONPATH}" exec "${python:-python3}" -m vspx_fd "$@"

@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vspx_fd"
+version = "0.1.0"
+description = "Elastic and acoustic waves in a vertical plane by finite differences, on numpy, Apple graphics (MLX) or NVIDIA graphics (CuPy)"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Roman Pevzner" }]
+license = { text = "GPL-3.0-or-later" }
+dependencies = ["numpy"]
+
+[project.optional-dependencies]
+apple = ["mlx"]
+nvidia = ["cupy-cuda12x"]
+
+[project.scripts]
+vspx_fd = "vspx_fd.__main__:main"
+
+[tool.setuptools]
+packages = ["vspx_fd"]
