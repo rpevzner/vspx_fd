@@ -23,6 +23,26 @@ work, so we give this back.
 
 Needs Python 3.10+ and numpy; MLX for Apple graphics, CuPy for NVIDIA graphics.
 
+## Checked against exact answers
+
+`tests/test_exact.py` compares the engine with what is known without it: the field of a line explosion
+in a fluid (the 2D Green function), the reflection coefficient of a flat boundary at normal incidence.
+Run longer by hand on 24 December 2026, on numpy:
+
+| What | Exact | Engine |
+|---|---|---|
+| Pulse in a fluid at 100–400 m, correlation with the exact one | 1 | 0.996 |
+| Amplitude at 400 m / at 100 m | 0.4992 | 0.4986 |
+| Reflection coefficient, impedances 2·10⁶ and 6·10⁶ | 0.500 | 0.497 |
+| Rayleigh wave / Vs, Poisson solid, free surface | 0.9194 | 0.9216 |
+| VTI P wave along the layers (Vp 3000, epsilon 0.2), m/s | 3549.6 | 3549.2 |
+| What comes back from the frame, C-PML / M-PML / damping | — | −92 / −92 / −44 dB |
+| Apple graphics against numpy, largest difference / peak | 0 | 3·10⁻⁶ |
+
+An explosion takes the wavelet as its moment, so far from the source the pressure is the second derivative
+of the wavelet: a Ricker of 25 Hz gives a record with its peak at about 33 Hz. Keep this in mind when
+choosing the frequency and the cell.
+
 ## Licence
 
 GNU General Public License, version 3 or later: see LICENSE.
