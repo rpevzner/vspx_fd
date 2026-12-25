@@ -1,5 +1,7 @@
 # vspx_fd. Copyright (C) 2026 Roman Pevzner. GNU GPL v3 or later: see LICENSE.
-"""Run as a program:  python -m vspx_fd job.json
+"""Run as a program:  python -m vspx_fd job.json      (the built engine: vspx_fd job.json)
+                     python -m vspx_fd --check       a small job, to see that the engine runs here
+                     python -m vspx_fd --version
 
 job.json, next to the file of the model:
     model       file .npz with vp, vs, rho (rows, columns) in m/s and kg/m3; epsilon, delta if any
@@ -30,8 +32,34 @@ import numpy as np
 from . import __version__, kernel, scheme
 
 
+def check() -> int:
+    """A small job in a homogeneous model: the record must be finite and not empty."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as folder:
+        n, h = 120, 5.0
+        np.savez(Path(folder) / "model.npz", vp=np.full((n, n), 2000.0), vs=np.full((n, n), 1100.0),
+                 rho=np.full((n, n), 2200.0))
+        job = dict(model="model.npz", dx=h, dt=0.0008, steps=300, every=1, order=4, frame=20, absorb="C-PML",
+                   cross=0.0, free_surface=False, frequency=25.0, source="Explosive", sources=[[300.0, 300.0]],
+                   receivers=[[x, 200.0] for x in (100.0, 300.0, 500.0)], components=["vz", "p"], engine="auto")
+        (Path(folder) / "job.json").write_text(json.dumps(job), encoding="utf-8")
+        if main([str(Path(folder) / "job.json")]) != 0:
+            return 1
+        got = dict(np.load(Path(folder) / "shot1.npz"))
+    if not all(np.isfinite(a).all() and np.abs(a).max() > 0 for a in got.values()):
+        print("check: the record is empty or not finite")
+        return 1
+    print("check: ok")
+    return 0
+
+
 def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else argv
+    if argv == ["--version"]:
+        print(f"vspx_fd {__version__}")
+        return 0
+    if argv == ["--check"]:
+        return check()
     if len(argv) != 1:
         print(__doc__)
         return 2

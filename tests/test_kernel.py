@@ -68,3 +68,8 @@ def test_vertical_axis_of_symmetry():
         peak[name] = np.abs(out["p"]).argmax(axis=1) * dt - 1.5 / f0
     assert abs(peak["vti"][0] - peak["iso"][0]) < 1e-3
     assert abs(peak["iso"][1] / peak["vti"][1] - np.sqrt(1.4)) < 0.03
+
+
+def test_the_engine_checks_itself():
+    from vspx_fd import __main__ as engine
+    assert engine.main(["--version"]) == 0 and engine.main(["--check"]) == 0

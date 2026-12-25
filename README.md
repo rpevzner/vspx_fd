@@ -23,6 +23,20 @@ work, so we give this back.
 
 Needs Python 3.10+ and numpy; MLX for Apple graphics, CuPy for NVIDIA graphics.
 
+## Built programs
+
+[Releases](https://github.com/rpevzner/vspx_fd/releases) carry programs that run without Python, for macOS
+(Apple processors), Ubuntu and Windows:
+
+- `vspx_fd-engine-…`: this engine. Unpack, run `vspx_fd --check`, then `vspx_fd job.json`. The source of
+  a build is this repository at the tag of its release; it is built by `packaging/build.py --engine`.
+- `vspx_fd-studio-…`: a window to draw a model, place sources and receivers and look at the records, with
+  this engine in it. The window is free to use under its EULA (in the package); the engine in it stays
+  under the GPL.
+
+On macOS the programs are not yet signed with a developer name: the first time, open them from Finder
+with right click → Open.
+
 ## Checked against exact answers
 
 `tests/test_exact.py` compares the engine with what is known without it: the field of a line explosion
