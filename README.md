@@ -2,6 +2,8 @@
 
 Elastic waves in a vertical plane by finite differences: the open computing engine of SeisX.
 
+**Programs that run without Python** (the engine and the studio, for macOS, Ubuntu and Windows) are in [Releases](https://github.com/rpevzner/vspx_fd/releases/latest): see [Built programs](#built-programs).
+
 - Velocity-stress scheme on a staggered grid (Virieux, 1986), operators of any even order (Levander, 1988).
 - Isotropic media, fluids, and media with a vertical axis of symmetry (Thomsen's epsilon and delta).
 - Free surface by images of the stresses. Absorbing frames: C-PML (Komatitsch and Martin, 2007),
