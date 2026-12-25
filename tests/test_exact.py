@@ -1,6 +1,7 @@
 # vspx_fd. Copyright (C) 2026 Roman Pevzner. GNU GPL v3 or later: see LICENSE.
 """The engine against answers known without it."""
 import numpy as np
+import pytest
 
 from vspx_fd import kernel, scheme
 
@@ -20,15 +21,26 @@ def fluid(vp, rho, h, dt, steps, f, source, receivers):
 
 
 def test_a_line_explosion_in_a_fluid_is_the_second_derivative_of_its_moment():
+    """A positive moment is an expansion (Aki and Richards); the pressure is in Pa."""
     c, h, dt, f = 2000.0, 2.0, 0.0004, 25.0
     vp, rho = np.full((260, 260), c), np.full((260, 260), 1000.0)
     w, p = fluid(vp, rho, h, dt, 700, f, (130, 130), [(130, 160), (130, 220)])
-    moment = -np.gradient(np.gradient(w, dt), dt)
-    exact = [green2d(moment, dt, d * h, c) for d in (30, 90)]
+    # a positive moment is an expansion (Aki and Richards): p = M'' * G / (2 pi c^2), G the line source above
+    moment = np.gradient(np.gradient(w, dt), dt)
+    exact = [green2d(moment, dt, d * h, c) / (2 * np.pi * c ** 2) for d in (30, 90)]
     for trace, e in zip(p, exact):
         assert np.dot(trace, e) / np.linalg.norm(trace) / np.linalg.norm(e) > 0.995
     ratio, want = np.abs(p[1]).max() / np.abs(p[0]).max(), np.abs(exact[1]).max() / np.abs(exact[0]).max()
     assert abs(ratio / want - 1) < 0.01
+    # the pressure itself, in Pa, against the exact answer in frequency (Hankel function): 0.5 %
+    hankel2 = pytest.importorskip("scipy.special").hankel2
+    n = 8 * len(w)
+    m, omega = np.fft.rfft(w, n), 2 * np.pi * np.fft.rfftfreq(n, dt)
+    for trace, d in zip(p, (30, 90)):
+        g = np.zeros_like(m)
+        g[1:] = -0.25j * hankel2(0, omega[1:] * d * h / c)  # outgoing for exp(+i omega t)
+        e = np.fft.irfft(-omega ** 2 * m * g / c ** 2, n)[:len(w)]
+        assert abs(np.dot(trace, e) / np.dot(e, e) - 1) < 0.005
 
 
 def test_reflection_coefficient_at_normal_incidence():

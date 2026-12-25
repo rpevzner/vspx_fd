@@ -1,5 +1,6 @@
 # vspx_fd. Copyright (C) 2026 Roman Pevzner. GNU GPL v3 or later: see LICENSE.
 import numpy as np
+import pytest
 
 from vspx_fd import kernel, scheme
 
@@ -40,7 +41,8 @@ def test_free_surface_reflects():
     p = out["p"][0]  # 110 rows deep under a source 80 rows deep: direct wave, then the ghost of opposite sign
     direct, ghost = (np.abs(p).argmax() * dt + extra * h / 2000 for extra in (0, 160))
     a, b = (p[int(round(t / dt))] for t in (direct, ghost))
-    assert a > 0 > b and 0.2 < -b / a < 0.6  # cylindrical spreading: sqrt(30 / 190) = 0.4
+    assert a < 0 < b and 0.2 < -b / a < 0.6  # a moment as a Ricker: the second derivative peaks below zero;
+    # cylindrical spreading: sqrt(30 / 190) = 0.4
 
 
 def test_graphics_card_gives_the_same():
@@ -73,3 +75,13 @@ def test_vertical_axis_of_symmetry():
 def test_the_engine_checks_itself():
     from vspx_fd import __main__ as engine
     assert engine.main(["--version"]) == 0 and engine.main(["--check"]) == 0
+
+
+def test_what_the_wavelet_is():
+    from vspx_fd import scheme
+    w, dt = scheme.ricker(400, 1e-3, 25.0), 1e-3
+    assert scheme.signature(w, dt, "Explosive") is not None
+    np.testing.assert_allclose(scheme.signature(w, dt, "Explosive", "Moment rate"), np.cumsum(w) * dt)
+    np.testing.assert_array_equal(scheme.signature(w, dt, "Vertical force"), w)
+    with pytest.raises(ValueError, match="takes a wavelet of Force"):
+        scheme.signature(w, dt, "Vertical force", "Moment")

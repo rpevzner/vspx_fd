@@ -10,10 +10,11 @@ job.json, next to the file of the model:
     order, frame, absorb ("C-PML", "M-PML", "Damping"), cross, free_surface
     frequency   Hz: the absorbing frame is tuned to it; without "wavelet", a Ricker of it, the largest
                 1.5 periods after the start
-                An explosion takes the wavelet as its moment: far from it the pressure is the second
-                derivative of the wavelet (the peak of a Ricker record is about 1.3 times higher)
     wavelet     (optional) file .npy with the source wavelet, one value per time step from step 0;
                 after its end, zeros
+    signature   what the wavelet is: for "Explosive" "Moment" (N·m/m, the default) or "Moment rate"
+                (N·m/(m·s), integrated); for a force "Force" (N/m). A positive moment is an expansion
+                (Aki and Richards): far from it the pressure is the second derivative of the moment
     source      "Explosive", "Vertical force" or "Horizontal force"; sources: [[x, z], ...] in m
                 from the corner of the grid, the first node is at (dx, dx); every source is a shot
     receivers   [[x, z], ...]
@@ -87,6 +88,11 @@ def main(argv=None) -> int:
         wavelet[:len(given)] = given
     else:
         wavelet = scheme.ricker(job["steps"], dt, job["frequency"])
+    try:
+        wavelet = scheme.signature(wavelet, dt, job["source"], job.get("signature", ""))
+    except ValueError as e:
+        print(f"ERROR: {e}")
+        return 1
     for k, s in enumerate(sources, 1):
         say = lambda n, of: print(f"shot {k} of {len(sources)}: step {n} of {of}", flush=True)
         out = kernel.simulate(g, h, dt, wavelet, s, receivers, kind=job["source"], components=job["components"],

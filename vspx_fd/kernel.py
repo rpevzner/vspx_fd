@@ -129,12 +129,17 @@ def simulate(g: Grid, h: float, dt: float, wavelet: np.ndarray, source: tuple, r
     flat = lambda r, c: r * g.shape[1] + c
     at, up, left = (xp.array(a) if fast else a for a in
                     (flat(rows, columns), flat(rows - 1, columns), flat(rows, columns - 1)))
-    if field == "t":  # an explosion: the stresses follow the wavelet, so its change is added at every step
-        wavelet = -np.gradient(np.asarray(wavelet, np.float64))
+    if field == "t":  # an explosion of moment M = wavelet (Aki and Richards): the stress at the source gets -M,
+        # its change at every step; step() subtracts the value. SOFI2D adds +M: the opposite sign
+        wavelet = np.gradient(np.asarray(wavelet, np.float64))
         scale = 1.0 / h ** 2  # the same source in a finer grid gives the same wave
     else:  # a force: into the velocity through the density
         scale = dt / h ** 2 / rho_source
     take = lambda a, i: a.reshape(-1)[i]
+    # sigma_yy of plane strain is lambda (e_xx + e_zz): -(txx + tyy + tzz) / 3 = mean * -(txx + tzz)
+    c11, c55 = np.asarray(g.c11)[rows, columns], np.asarray(g.c55)[rows, columns]
+    mean = (3 * c11 - 4 * c55) / (6 * c11 - 6 * c55)
+    mean = xp.array(mean.astype(np.float32)) if fast else mean.astype(np.float32)
     out = {k: [] for k in components}
     steps = len(wavelet)
     for n in range(steps):
@@ -150,8 +155,8 @@ def simulate(g: Grid, h: float, dt: float, wavelet: np.ndarray, source: tuple, r
                     v = 0.5 * (take(f.vz, at) + take(f.vz, up))
                 elif k == "vx":
                     v = 0.5 * (take(f.vx, at) + take(f.vx, left))
-                elif k == "p":
-                    v = -(take(f.txx, at) + take(f.tzz, at))
+                elif k == "p":  # the mean stress of plane strain, as SOFI2D: the pressure itself in a fluid
+                    v = mean * -(take(f.txx, at) + take(f.tzz, at))
                 elif k == "ezz":
                     v = metal.strain(xp, f.vz, at, g.shape[1], g.weights, h) if fast else take(ez, at) / h
                 elif k == "exx":

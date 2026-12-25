@@ -53,9 +53,16 @@ Run longer by hand on 24 December 2026, on numpy:
 | What comes back from the frame, C-PML / M-PML / damping | — | −92 / −92 / −44 dB |
 | Apple graphics against numpy, largest difference / peak | 0 | 3·10⁻⁶ |
 
-An explosion takes the wavelet as its moment, so far from the source the pressure is the second derivative
-of the wavelet: a Ricker of 25 Hz gives a record with its peak at about 33 Hz. Keep this in mind when
-choosing the frequency and the cell.
+The job says what the wavelet is (`signature`): the moment of an explosion (N·m/m) or its rate
+(N·m/(m·s), integrated), or the force (N/m). A positive moment is an expansion (Aki and Richards), so far
+from the source the pressure is the second derivative of the moment: a Ricker of 25 Hz gives a record
+with its peak at about 33 Hz. Keep this in mind when choosing the frequency and the cell. SOFI2D adds its
+signal to the normal stresses as it is given: a moment M is a SOFI2D signal of −M. Velocities are in m/s;
+pressure is the mean stress of plane strain, in Pa, as in SOFI2D: in a fluid the pressure itself.
+Against SPECFEM2D (an explosion in an elastic space, 300 m away) the velocities agree within 1.5 %.
+
+Changes in 0.1.1: the explosion had the sign of SOFI2D, opposite to a moment (Aki and Richards); pressure
+was twice the pressure in a fluid. Both are corrected, and the job takes `signature`.
 
 ## Licence
 
@@ -63,6 +70,7 @@ GNU General Public License, version 3 or later: see LICENSE.
 
 ## References
 
+- Aki, K., Richards, P. G., 2002. Quantitative Seismology, 2nd edition. University Science Books.
 - Cerjan, C., Kosloff, D., Kosloff, R., Reshef, M., 1985. A nonreflecting boundary condition for discrete acoustic and elastic wave equations. Geophysics 50, 705–708.
 - Komatitsch, D., Martin, R., 2007. An unsplit convolutional perfectly matched layer improved at grazing incidence for the seismic wave equation. Geophysics 72, SM155–SM167.
 - Levander, A. R., 1988. Fourth-order finite-difference P-SV seismograms. Geophysics 53, 1425–1436.

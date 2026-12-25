@@ -32,6 +32,26 @@ def ricker(steps: int, dt: float, frequency: float) -> np.ndarray:
     return (1 - 2 * a) * np.exp(-a)
 
 
+# What the wavelet is, by the kind of source, and its unit (per metre along the line, as the model is 2D)
+SIGNATURES = {"Explosive": ("Moment", "Moment rate"), "Vertical force": ("Force",), "Horizontal force": ("Force",)}
+UNITS = {"Moment": "N·m/m", "Moment rate": "N·m/(m·s)", "Force": "N/m"}
+
+
+def signature(wavelet: np.ndarray, dt: float, source: str, given: str = "") -> np.ndarray:
+    """The wavelet as the scheme takes it: the moment of an explosion, the force of a force.
+    given: what the wavelet is (SIGNATURES); empty: the first of its source. A moment rate is integrated."""
+    kinds = SIGNATURES.get(source)
+    if kinds is None:
+        raise ValueError(f"There is no source '{source}'")
+    given = given or kinds[0]
+    if given not in kinds:
+        raise ValueError(f"A source '{source}' takes a wavelet of {' or '.join(kinds)}, not of '{given}'")
+    w = np.asarray(wavelet, np.float64)
+    if given == "Moment rate":
+        return np.cumsum(w) * dt
+    return w
+
+
 @dataclass
 class Grid:
     """What the time loop needs, on the padded grid, as float32."""
